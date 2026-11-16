@@ -1,0 +1,22 @@
+# Deutsch desde cero
+
+App web para estudiar alemán desde cero hasta C1, con dos rutas: **general** y **medicina** (incluye preparación para la Fachsprachprüfung). Para hispanohablantes.
+
+HTML y JavaScript puro, sin dependencias ni paso de compilación. Abre `index.html` o publícalo tal cual (GitHub Pages, Netlify).
+
+## Qué incluye
+- Tarjetas con repaso espaciado, gramática con ejercicios y repaso espaciado, lectura, modismos y sesión diaria única
+- Comprensión auditiva con diálogos de varias voces y práctica de dictado y pronunciación
+- Simulacros inspirados en Goethe-Zertifikat B1 a C1 y en la Fachsprachprüfung, con casos de anamnesis y entrenador de Arztbrief
+- Diccionario al tocar palabras (botón «Palabras»)
+
+## Estructura
+- `index.html`: la app (navegación, sesiones, progreso)
+- `common.js`: registro de contenido (`REG`, `EXR`, `PREPREG`)
+- `g-*.js`: contenido general; `m-*.js`: contenido médico
+- `ex-*.js`: ejercicios y traducciones; `hoer.js`: audios; `sim.js`, `prep.js`, `fsp-*.js`: simulacros
+- `dict.js`: diccionario al tocar
+
+## Notas
+- El progreso se guarda en el navegador (localStorage); no se sincroniza entre dispositivos.
+- Contenido escrito como material de práctica de idioma, no oficial ni revisado por hablantes nativos. Los casos clínicos no son guía de manejo.
