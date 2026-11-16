@@ -17,6 +17,10 @@ HTML y JavaScript puro, sin dependencias ni paso de compilación. Abre `index.ht
 - `ex-*.js`: ejercicios y traducciones; `hoer.js`: audios; `sim.js`, `prep.js`, `fsp-*.js`: simulacros
 - `dict.js`: diccionario al tocar
 
+## Instalar en el celular
+Sirve como PWA: ábrela por https (GitHub Pages o Netlify) y usa «Instalar app» (Chrome, Android) o «Agregar a pantalla de inicio» (Safari, iPhone). Después funciona sin conexión.
+Al publicar cambios, sube `VERSION` en `sw.js` para que los dispositivos actualicen su copia guardada.
+
 ## Notas
 - El progreso se guarda en el navegador (localStorage); no se sincroniza entre dispositivos.
 - Contenido escrito como material de práctica de idioma, no oficial ni revisado por hablantes nativos. Los casos clínicos no son guía de manejo.
