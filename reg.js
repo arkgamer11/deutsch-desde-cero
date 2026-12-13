@@ -51,3 +51,16 @@ window.REGS=[
 'hosp|Kannst du mal übernehmen?|Könnten Sie bitte diesen Patienten übernehmen?|¿Puedes hacerte cargo?|Entre colegas es común el du; espera a que lo ofrezcan.',
 'hosp|Sollen wir du sagen?|Darf ich Ihnen das Du anbieten?|¿Nos tuteamos?|Normalmente lo ofrece la persona de mayor jerarquía o edad.'
 ].map(function(s){var p=s.split('|');return {cat:p[0],du:p[1],sie:p[2],es:p[3],note:p[4]};});
+/* Situaciones para practicar: [quién, significado buscado, registro correcto] */
+window.REGQ=[
+['un paciente de 60 años','¿Cómo estás / está hoy?','sie'],['un niño de 6 años hospitalizado','¿Cómo estás / está hoy?','du'],
+['tu mejor amiga','¿Te sirve el viernes?','du'],['la profesora, fuera de clases','¿Te sirve el viernes?','sie'],
+['un desconocido adulto en la calle','¿Dónde está el baño?','sie'],['tu compañero de departamento','¿Dónde está el baño?','du'],
+['el funcionario de extranjería','¿Puedes repetir?','sie'],['un compañero de curso','¿Puedes repetir?','du'],
+['tu hermano','Pásame la sal','du'],['la mamá de tu pareja, a quien recién conoces','Pásame la sal','sie'],
+['un jefe de servicio','¿Me ayudas?','sie'],['otro estudiante en la biblioteca','¿Me ayudas?','du'],
+['una paciente adulta en el examen físico','Abre la boca','sie'],['un niño en la consulta','Abre la boca','du'],
+['tu arrendador, por teléfono','Te llamo de vuelta','sie'],['un amigo, por teléfono','Te llamo de vuelta','du'],
+['un correo a una oficina','Despedida','sie'],['un mensaje a tu grupo de amigos','Despedida','du'],
+['una persona mayor a la que hiciste esperar','Perdón por el atraso','sie'],['tu amigo, que te espera en el cine','Perdón por el atraso','du']
+];

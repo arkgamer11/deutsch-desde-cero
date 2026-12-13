@@ -5,6 +5,7 @@ App web para estudiar alemán desde cero hasta C1, con dos rutas: **general** y 
 HTML y JavaScript puro, sin dependencias ni paso de compilación. Abre `index.html` o publícalo tal cual (GitHub Pages, Netlify).
 
 ## Qué incluye
+- Ruta guiada A1 en 10 unidades, práctica ¿du o Sie?, tarjetas en ambos sentidos y pronunciación al tocar palabras
 - Tarjetas con repaso espaciado, gramática con ejercicios y repaso espaciado, lectura, modismos y sesión diaria única
 - Comprensión auditiva con diálogos de varias voces y práctica de dictado y pronunciación
 - Simulacros inspirados en Goethe-Zertifikat B1 a C1 y en la Fachsprachprüfung, con casos de anamnesis y entrenador de Arztbrief

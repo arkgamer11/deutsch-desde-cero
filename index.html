@@ -278,6 +278,7 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--gold);font
 <script src="sim3.js"></script>
 <script src="reg.js"></script>
 <script src="pron.js"></script>
+<script src="ruta.js"></script>
 <script>
 (function(){
 'use strict';
@@ -424,8 +425,15 @@ function curTrack(){if(TRKOVR)return TRKOVR;return TRACKKEYS.indexOf(S.set.track
 function curLv(){return (S.set.lv==='all'||LEVELS.indexOf(S.set.lv)>=0)?S.set.lv:'all';}
 function inTrack(c){return c.track===curTrack();}
 function inScope(c){return c.track===curTrack()&&(curLv()==='all'||c.lv===curLv());}
-function dueCards(deck){var t=dayNum();return CARDS.filter(function(c){var s=S.cards[c.id];return (deck?c.deck===deck:inTrack(c))&&s&&s.due<=t;});}
-function newCards(deck){return CARDS.filter(function(c){return (deck?c.deck===deck:inScope(c))&&!S.cards[c.id];});}
+function dueCards(deck){var t=dayNum();return CARDS.filter(function(c){var s=S.cards[c.id];return (deck?inDeck(c,deck):inTrack(c))&&s&&s.due<=t;});}
+function inDeck(c,deck){if(deck.indexOf('u:')!==0)return c.deck===deck;var u=unitById(deck.slice(2));return !!u&&c.track==='general'&&u.decks.indexOf(c.deck)>=0;}
+function newCards(deck){
+  var l=CARDS.filter(function(c){return (deck?inDeck(c,deck):inScope(c))&&!S.cards[c.id];});
+  if(!deck&&curTrack()==='general'&&(curLv()==='all'||curLv()==='A1')){
+    var u=curUnit(); if(u)l=l.filter(function(c){return u.decks.indexOf(c.deck)>=0;}).concat(l.filter(function(c){return u.decks.indexOf(c.deck)<0;}));
+  }
+  return l;
+}
 function newAvail(deck){return Math.min(newLimit(),newCards(deck).length);}
 function calc(s,g,fail){
   var today=dayNum(), ef=s?s.ef:2.5, lapses=s?s.lapses:0, reps=s?s.reps:0, ivl;
@@ -802,6 +810,7 @@ function settingsCard(){
     '<div class="line"><label for="npd">Tarjetas nuevas por día</label><select id="npd" data-set="newPerDay">'+[5,10,15,20,30].map(function(n){return '<option value="'+n+'"'+(S.set.newPerDay===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></div>'+
     '<div class="line"><label for="goal">Meta diaria (XP)</label><select id="goal" data-set="goal">'+[50,100,150,200].map(function(n){return '<option value="'+n+'"'+(S.set.goal===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></div>'+
     '<div class="line"><label class="switch" for="auto"><input type="checkbox" id="auto" data-toggle="auto"'+(S.set.auto?' checked':'')+'> Pronunciar al mostrar la respuesta</label></div>'+
+    '<div class="line"><label class="switch" for="unlock"><input type="checkbox" id="unlock" data-toggle="unlockAll"'+(S.set.unlockAll?' checked':'')+'> Desbloquear todas las unidades</label></div>'+
     '<div class="line"><label class="switch" for="slow"><input type="checkbox" id="slow" data-toggle="slow"'+(S.set.slow?' checked':'')+'> Voz lenta</label></div>'+
     (deVoices().length?'<div class="line"><label for="voice">Voz en alemán</label><select id="voice" data-set="voice">'+deVoices().map(function(v){return '<option value="'+esc(v.name)+'"'+((pickVoice()&&pickVoice().name===v.name)?' selected':'')+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>';}).join('')+'</select></div><div class="line"><span class="muted small">Prueba cada voz y quédate con la que suene más natural.</span><button class="btn sm" data-say="Guten Tag! Ich heiße Anna und ich komme aus Deutschland.">▶ Probar voz</button></div>':'')+
     (noGermanVoice()?'<p class="small muted" style="margin-top:8px">Tu dispositivo no tiene una voz en alemán instalada, así que el audio suena con acento de otro idioma. Instálala en los ajustes de voz del sistema (en Android: Texto a voz, Google, descargar alemán).</p>':'')+
@@ -814,12 +823,15 @@ function settingsCard(){
   return settings;
 }
 function homeTop(d,hero,learned,mature){
-  return '<div class="top"><div><h1>Deutsch desde cero</h1><span class="date">'+esc(d)+'</span></div><button class="btn sm" data-go="settings" aria-label="Ajustes" style="min-width:44px;min-height:44px;font-size:1.3rem">⚙️</button></div><div class="stack">'+scopeBar()+goalCard()+hero+mapCard()+
-    '<div class="tiles"><div class="tile"><b>'+streak()+'</b><span>días de racha</span></div><div class="tile"><b>'+learned+'</b><span>aprendidas</span></div><div class="tile"><b>'+mature+'</b><span>consolidadas</span></div><div class="tile"><b>'+S.xp+'</b><span>XP total</span></div></div></div>';
+  var head='<div class="top"><div><h1>Deutsch desde cero</h1><span class="date">'+esc(d)+'</span></div><button class="btn sm" data-go="settings" aria-label="Ajustes" style="min-width:44px;min-height:44px;font-size:1.3rem">⚙️</button></div><div class="stack">'+trackBar();
+  var extra=lvBar()+mapCard()+'<div class="tiles"><div class="tile"><b>'+streak()+'</b><span>días de racha</span></div><div class="tile"><b>'+learned+'</b><span>aprendidas</span></div><div class="tile"><b>'+mature+'</b><span>consolidadas</span></div><div class="tile"><b>'+S.xp+'</b><span>XP total</span></div></div>';
+  if(curTrack()!=='general')return head+extra+goalCard()+hero+'</div>';
+  return head+routeCard()+hero+goalCard()+'<button class="btn" data-more="1" aria-expanded="'+HOMEMORE+'">'+(HOMEMORE?'Ocultar niveles y mapa':'Ver niveles y mapa')+'</button>'+(HOMEMORE?extra:'')+'</div>';
 }
 
 /* ---- Repaso ---- */
 function startSession(deck){
+  RQ=null;
   var du=shuffle(dueCards(deck)), nw=newCards(deck).slice(0,newLimit());
   var q=du.concat(nw).map(function(c){return {card:c,fail:false,counted:false};});
   Q={queue:q,total:q.length,done:0,revealed:false,deck:deck||null,typed:'',st:[0,0,0,0],started:true,xp:0};
@@ -843,7 +855,18 @@ function vStudy(){
   var pct=Q.total?Math.round(100*(Q.total-rem)/Q.total):0;
   var out='<div class="session-top"><button class="btn sm" data-go="home">Salir</button><div class="bar grow" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Avance de la sesión"><i style="width:'+pct+'%"></i></div><span class="small muted">'+rem+' restantes</span></div>';
   var face;
-  if(c.type==='v'){
+  if(c.type==='v'&&s&&s.reps%2===1){
+    face='<div class="tag">'+(Q.revealed?'Respuesta':'Español → alemán')+' · '+esc(c.lv)+'</div><div class="es" style="font-size:1.6rem">'+esc(c.es)+'</div>';
+    if(!Q.revealed){
+      face+='<div class="muted small">Dilo en voz alta o escríbelo'+(c.art?', con su artículo':'')+'.</div><input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="En alemán (opcional)" aria-label="En alemán">'+
+        '<div class="umlauts">'+['ä','ö','ü','ß'].map(function(u){return '<button type="button" data-ins="'+u+'" aria-label="Insertar '+u+'">'+u+'</button>';}).join('')+'</div>';
+    }else{
+      var tv=(Q.typed||'').trim();
+      face+='<div class="divider"></div><div class="big'+(c.art?' '+c.art:'')+'">'+artSpan(c.art)+esc(c.de)+'</div><div>'+sayBtn(spoken(c))+'</div>'+
+        (tv?'<div class="result '+(cmpWord(tv,spoken(c))?'ok':'part')+'">Escribiste «'+esc(tv)+'»</div>':'')+
+        (c.ex?'<div class="ex">'+esc(c.ex)+' '+sayBtn(c.ex,'▶')+'<i>'+esc(c.exEs)+'</i></div>':'');
+    }
+  }else if(c.type==='v'){
     var isNoun=!!c.art, hasForms=!c.art&&!!c.pl;
     var cls=c.art?' '+c.art:'';
     face='<div class="tag">'+(Q.revealed?'Respuesta':'Alemán → español')+' · '+esc(c.lv)+'</div>'+
@@ -951,6 +974,7 @@ function vPractice(){
       '<button class="item" data-pmode="speak"><div><h3>Hablar</h3><div class="meta">Lees una frase en voz alta y la app comprueba cómo sonó.</div></div></button>'+
       '<button class="item" data-pmode="sim"><div><h3>Simulador de conversaciones</h3><div class="meta">'+(curTrack()==='medico'?'Consultas, urgencias y comunicación con pacientes.':'Situaciones cotidianas: café, calle, entrevista.')+'</div></div></button></div>'+
       hd('Palabras')+'<div class="list" style="margin-top:10px">'+
+      '<button class="item" data-rq="start"><div><h3>¿du o Sie?</h3><div class="meta">Elige cómo hablarle a cada persona.</div></div></button>'+
       '<button class="item" data-pmode="art"><div><h3>Artículos: der, die, das</h3><div class="meta">Las palabras que fallas aparecen más seguido.</div></div><span class="chip">'+(a.total?pct+'% de '+a.total:'nuevo')+'</span></button>'+
       '<button class="item" data-pmode="write"><div><h3>Escribir en alemán</h3><div class="meta">Ves el significado en español y escribes la palabra.</div></div></button></div>'+
       '<p class="small muted" style="margin-top:14px">Los simulacros, exámenes finales y el test de nivel están ahora en la pestaña Exámenes.</p>';
@@ -1648,12 +1672,78 @@ function vIdiQuiz(){
   return out;
 }
 
+/* ---- Ruta guiada ---- */
+var UNITS=window.UNITS||[], UOPEN=null, HOMEMORE=false;
+function unitById(id){return UNITS.filter(function(u){return u.id===id;})[0];}
+function unitSteps(u){
+  var cs=CARDS.filter(function(c){return c.track==='general'&&u.decks.indexOf(c.deck)>=0;});
+  var n=cs.filter(function(c){return S.cards[c.id]&&S.cards[c.id].reps>0;}).length, need=Math.ceil(cs.length*0.8);
+  return [
+    {k:'words',name:'Palabras ('+n+' de '+need+')',ok:n>=need},
+    {k:'lesson',name:'Lección',ok:!!S.gram[u.lesson]},
+    {k:'text',name:'Lectura con audio',ok:S.read[u.text]>0},
+    {k:'hoer',name:'Audio con preguntas',ok:!!S.hoer[u.hoer]},
+    {k:'sim',name:'Conversación',ok:!!S.sims[u.sim]}
+  ];
+}
+function unitDone(u){return unitSteps(u).every(function(x){return x.ok;});}
+function curUnit(){return UNITS.filter(function(u){return !unitDone(u);})[0];}
+function openStep(v){
+  var p=v.split(':'), u=unitById(p[0]), k=p[1]; if(!u)return;
+  stopSpeech(); S.set.track='general';
+  if(k==='words'){startSession('u:'+u.id);if(!Q.queue.length){Q=null;tab='home';toast('No hay tarjetas pendientes hoy. Vuelve mañana o suma tarjetas nuevas en la sesión diaria.');render();}return;}
+  if(k==='lesson'){tab='gram';learnTab='gram';G.open=u.lesson;G.ex=null;}
+  else if(k==='text'){tab='read';learnTab='read';R.open=u.text;R.show={};R.all=false;R.cur=-1;}
+  else if(k==='hoer'){tab='practice';P={mode:null};newPractice('hoer');hoerOpen(u.hoer);}
+  else if(k==='sim'){tab='practice';P={mode:null};newPractice('sim');startSim(u.sim);return;}
+  render(); window.scrollTo(0,0);
+}
+function routeCard(){
+  var cur=curUnit(), done=UNITS.filter(unitDone).length;
+  var rows=UNITS.map(function(u,i){
+    var st=unitSteps(u), ok=st.every(function(x){return x.ok;}), locked=!S.set.unlockAll&&!ok&&cur&&u.id!==cur.id&&st.every(function(x){return !x.ok||x.k==='words';});
+    var open=!locked&&(UOPEN===u.id||(UOPEN===null&&cur&&cur.id===u.id));
+    var h='<button class="item" data-unit="'+u.id+'"'+(locked?' disabled aria-disabled="true"':' aria-expanded="'+open+'"')+'><div><h3>'+(i+1)+'. '+esc(u.title)+'</h3></div><span class="chip'+(ok?' done':'')+'">'+(ok?'lista ✓':(locked?'🔒':st.filter(function(x){return x.ok;}).length+' de '+st.length))+'</span></button>';
+    if(open)h+='<div class="list" style="margin:0 0 4px 14px">'+st.map(function(x){
+      return '<button class="item" data-ustep="'+u.id+':'+x.k+'"><div>'+esc(x.name)+'</div><span class="chip'+(x.ok?' done':'')+'">'+(x.ok?'✓':'ir')+'</span></button>';
+    }).join('')+'<a class="btn sm" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent('Easy German '+u.video)+'">▶ Videos de Easy German sobre esto</a></div>';
+    return h;
+  }).join('');
+  return '<div class="card stack"><div class="row between" style="flex-wrap:nowrap"><h2>Tu ruta A1</h2><span class="chip">'+done+' de '+UNITS.length+'</span></div><p class="small muted" style="margin:0">Completa cada unidad para abrir la siguiente.</p><div class="list">'+rows+'</div></div>';
+}
+
+/* ---- ¿du o Sie? ---- */
+var RQ=null;
+function startRegQuiz(){
+  RQ={i:0,ok:0,items:shuffle(REGQ).slice(0,8).map(function(q){
+    var r=REGS.filter(function(x){return x.es===q[1];})[0];
+    return {who:q[0],es:q[1],a:q[2],r:r,ord:shuffle(['du','sie']),ans:null};
+  })};
+}
+function vRegQuiz(){
+  if(RQ.i>=RQ.items.length)return '<div class="session-top"><button class="btn sm" data-rq="exit">Volver</button></div><div class="card hero stack"><h2>'+RQ.ok+' de '+RQ.items.length+' correctas</h2><p class="muted" style="margin:0">+'+(RQ.ok*5)+' XP.</p><button class="btn primary" data-rq="start">Otra ronda</button></div>';
+  var it=RQ.items[RQ.i];
+  var out='<div class="session-top"><button class="btn sm" data-rq="exit">Salir</button><span class="small muted">'+(RQ.i+1)+' de '+RQ.items.length+'</span></div><div class="face" style="min-height:0"><div class="tag">¿Qué dices?</div><div class="es">Hablas con '+esc(it.who)+'.</div><div class="muted">Quieres decir: «'+esc(it.es)+'»</div></div><div class="opts" style="margin-top:14px">'+
+    it.ord.map(function(k){var cl='';if(it.ans){if(k===it.a)cl='right';else if(k===it.ans)cl='wrong';}return '<button class="'+cl+'" data-rq="'+k+'"'+(it.ans?' disabled':'')+'>'+esc(it.r[k])+'</button>';}).join('')+'</div>';
+  if(it.ans)out+='<p class="small muted">'+(it.ans===it.a?'Correcto. ':'Casi. ')+(it.a==='du'?'Aquí va «du»: hay confianza, es un niño o un par.':'Aquí va «Sie»: es una relación formal o no hay confianza.')+' '+esc(it.r.note)+'</p><button class="btn primary block" data-rq="next">Siguiente</button>';
+  return out;
+}
+function regQuizAct(a){
+  if(a==='start'){stopSpeech();startRegQuiz();tab='reg';learnTab='reg';}
+  else if(a==='exit')RQ=null;
+  else if(a==='next')RQ.i++;
+  else{var it=RQ.items[RQ.i];if(it.ans)return;it.ans=a;if(a===it.a){var b=lvl(S.xp).L;RQ.ok++;addRaw(5);xpPop('+5 XP');settle(b);save();}}
+  render(); window.scrollTo(0,0);
+}
+
 /* ---- Formal e informal ---- */
 var RG='salu';
 function vReg(){
+  if(RQ)return vRegQuiz();
   var chips=REGCATS.map(function(c){return '<button class="chip'+(RG===c[0]?' done':'')+'" style="border:0;cursor:pointer;padding:8px 14px;min-height:40px" data-regcat="'+c[0]+'" aria-pressed="'+(RG===c[0])+'">'+c[1]+'</button>';}).join('');
   var line=function(tag,t){return '<div class="row" style="flex-wrap:nowrap;gap:8px;align-items:flex-start"><span class="chip" style="min-width:42px;text-align:center">'+tag+'</span><span class="grow">'+esc(t)+'</span>'+sayBtn(t,'▶')+'</div>';};
   return '<div class="top"><h1>Aprender</h1></div>'+learnBar()+'<p class="muted" style="margin-top:8px"><b>du</b>: amigos, familia, niños y compañeros de estudio. <b>Sie</b>: desconocidos adultos, pacientes, jefes y oficinas. Ante la duda, usa Sie.</p>'+
+    '<button class="btn gold block" data-rq="start">Practicar: ¿du o Sie?</button>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">'+chips+'</div><div class="list">'+REGS.filter(function(r){return r.cat===RG;}).map(function(r){
       return '<div class="card stack" style="gap:8px"><b>'+esc(r.es)+'</b>'+line('du',r.du)+line('Sie',r.sie)+(r.note?'<div class="small muted">'+esc(r.note)+'</div>':'')+'</div>';
     }).join('')+'</div>';
@@ -1709,7 +1799,7 @@ function vGram(){
 
 /* ================= Eventos ================= */
 document.addEventListener('click',function(e){
-  var el=e.target.closest('[data-go],[data-act],[data-grade],[data-say],[data-pmode],[data-art],[data-pnext],[data-lopt],[data-open],[data-lesson],[data-ins],[data-tr],[data-topt],[data-tact],[data-track],[data-lv],[data-exam],[data-sayslow],[data-sim],[data-sopt],[data-prep],[data-pn],[data-pk],[data-gx],[data-gxm],[data-idcat],[data-regcat],[data-idk],[data-idq],[data-ida],[data-idn],[data-c1go],[data-hoer],[data-hact],[data-hq]');
+  var el=e.target.closest('[data-go],[data-act],[data-grade],[data-say],[data-pmode],[data-art],[data-pnext],[data-lopt],[data-open],[data-lesson],[data-ins],[data-tr],[data-topt],[data-tact],[data-track],[data-lv],[data-exam],[data-sayslow],[data-sim],[data-sopt],[data-prep],[data-pn],[data-pk],[data-gx],[data-gxm],[data-idcat],[data-regcat],[data-unit],[data-ustep],[data-rq],[data-more],[data-idk],[data-idq],[data-ida],[data-idn],[data-c1go],[data-hoer],[data-hact],[data-hq]');
   if(!el)return;
   var d=el.dataset;
   if(d.track!==undefined){S.set.track=d.track;stopSpeech();R.open=null;R.playing=false;R.cur=-1;G.open=null;Q=null;P={mode:null};save();render();return;}
@@ -1729,6 +1819,10 @@ document.addEventListener('click',function(e){
   if(d.hact!==undefined){hoerAct(d.hact);return;}
   if(d.hq!==undefined){hoerAnswer(d.hq);return;}
   if(d.regcat!==undefined){RG=d.regcat;render();return;}
+  if(d.unit!==undefined){var yy=window.scrollY,cu=curUnit();UOPEN=(UOPEN===d.unit||(UOPEN===null&&cu&&cu.id===d.unit))?'':d.unit;render();window.scrollTo(0,yy);return;}
+  if(d.ustep!==undefined){openStep(d.ustep);return;}
+  if(d.rq!==undefined){regQuizAct(d.rq);return;}
+  if(d.more!==undefined){var ym=window.scrollY;HOMEMORE=!HOMEMORE;render();window.scrollTo(0,ym);return;}
   if(d.idcat!==undefined){ID.cat=d.idcat;render();return;}
   if(d.idk!==undefined){if(S.idi[d.idk])delete S.idi[d.idk];else S.idi[d.idk]=1;save();var y=window.scrollY;render();window.scrollTo(0,y);return;}
   if(d.idq!==undefined){if(d.idq==='1')startIdiQuiz();else ID.quiz=null;render();window.scrollTo(0,0);return;}
