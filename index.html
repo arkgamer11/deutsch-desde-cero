@@ -273,6 +273,11 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--gold);font
 <script src="g-d2.js"></script>
 <script src="m-d1.js"></script>
 <script src="sim2.js"></script>
+<script src="g-e1.js"></script>
+<script src="hoer3.js"></script>
+<script src="sim3.js"></script>
+<script src="reg.js"></script>
+<script src="pron.js"></script>
 <script>
 (function(){
 'use strict';
@@ -565,7 +570,7 @@ var H={open:null,playing:false,cur:-1,plays:0,ans:{},ord:null,script:false,fast:
 var tab='home', Q=null, P={mode:null}, R={open:null,show:{},all:false,playing:false,cur:-1}, G={open:null}, confirmReset=false;
 
 var NAV=[['home','Hoy'],['learn','Aprender'],['practice','Practicar'],['exams','Exámenes'],['ach','Progreso']];
-var LEARN=[['study','Tarjetas'],['gram','Gramática'],['read','Lectura'],['idi','Modismos']], learnTab='study';
+var LEARN=[['study','Tarjetas'],['gram','Gramática'],['read','Lectura'],['idi','Modismos'],['reg','Formal / informal']], learnTab='study';
 var EXM={prep:1,exam:1,test:1};
 function isLearn(t){return LEARN.some(function(x){return x[0]===t;});}
 function navKey(){if(isLearn(tab))return 'learn';if(tab==='practice'&&EXM[P.mode])return 'exams';return tab;}
@@ -765,6 +770,7 @@ function render(){
   else if(tab==='read')html=vRead();
   else if(tab==='ach')html=vAch();
   else if(tab==='idi')html=vIdi();
+  else if(tab==='reg')html=vReg();
   else if(tab==='exams')html=vExams();
   else if(tab==='settings')html='<div class="session-top"><button class="btn sm" data-go="home">Volver</button></div>'+settingsCard();
   else html=vGram();
@@ -1642,6 +1648,17 @@ function vIdiQuiz(){
   return out;
 }
 
+/* ---- Formal e informal ---- */
+var RG='salu';
+function vReg(){
+  var chips=REGCATS.map(function(c){return '<button class="chip'+(RG===c[0]?' done':'')+'" style="border:0;cursor:pointer;padding:8px 14px;min-height:40px" data-regcat="'+c[0]+'" aria-pressed="'+(RG===c[0])+'">'+c[1]+'</button>';}).join('');
+  var line=function(tag,t){return '<div class="row" style="flex-wrap:nowrap;gap:8px;align-items:flex-start"><span class="chip" style="min-width:42px;text-align:center">'+tag+'</span><span class="grow">'+esc(t)+'</span>'+sayBtn(t,'▶')+'</div>';};
+  return '<div class="top"><h1>Aprender</h1></div>'+learnBar()+'<p class="muted" style="margin-top:8px"><b>du</b>: amigos, familia, niños y compañeros de estudio. <b>Sie</b>: desconocidos adultos, pacientes, jefes y oficinas. Ante la duda, usa Sie.</p>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">'+chips+'</div><div class="list">'+REGS.filter(function(r){return r.cat===RG;}).map(function(r){
+      return '<div class="card stack" style="gap:8px"><b>'+esc(r.es)+'</b>'+line('du',r.du)+line('Sie',r.sie)+(r.note?'<div class="small muted">'+esc(r.note)+'</div>':'')+'</div>';
+    }).join('')+'</div>';
+}
+
 /* ---- Leer ---- */
 function vRead(){
   if(!R.open){
@@ -1692,7 +1709,7 @@ function vGram(){
 
 /* ================= Eventos ================= */
 document.addEventListener('click',function(e){
-  var el=e.target.closest('[data-go],[data-act],[data-grade],[data-say],[data-pmode],[data-art],[data-pnext],[data-lopt],[data-open],[data-lesson],[data-ins],[data-tr],[data-topt],[data-tact],[data-track],[data-lv],[data-exam],[data-sayslow],[data-sim],[data-sopt],[data-prep],[data-pn],[data-pk],[data-gx],[data-gxm],[data-idcat],[data-idk],[data-idq],[data-ida],[data-idn],[data-c1go],[data-hoer],[data-hact],[data-hq]');
+  var el=e.target.closest('[data-go],[data-act],[data-grade],[data-say],[data-pmode],[data-art],[data-pnext],[data-lopt],[data-open],[data-lesson],[data-ins],[data-tr],[data-topt],[data-tact],[data-track],[data-lv],[data-exam],[data-sayslow],[data-sim],[data-sopt],[data-prep],[data-pn],[data-pk],[data-gx],[data-gxm],[data-idcat],[data-regcat],[data-idk],[data-idq],[data-ida],[data-idn],[data-c1go],[data-hoer],[data-hact],[data-hq]');
   if(!el)return;
   var d=el.dataset;
   if(d.track!==undefined){S.set.track=d.track;stopSpeech();R.open=null;R.playing=false;R.cur=-1;G.open=null;Q=null;P={mode:null};save();render();return;}
@@ -1711,6 +1728,7 @@ document.addEventListener('click',function(e){
   if(d.hoer!==undefined){hoerOpen(d.hoer||null);render();window.scrollTo(0,0);return;}
   if(d.hact!==undefined){hoerAct(d.hact);return;}
   if(d.hq!==undefined){hoerAnswer(d.hq);return;}
+  if(d.regcat!==undefined){RG=d.regcat;render();return;}
   if(d.idcat!==undefined){ID.cat=d.idcat;render();return;}
   if(d.idk!==undefined){if(S.idi[d.idk])delete S.idi[d.idk];else S.idi[d.idk]=1;save();var y=window.scrollY;render();window.scrollTo(0,y);return;}
   if(d.idq!==undefined){if(d.idq==='1')startIdiQuiz();else ID.quiz=null;render();window.scrollTo(0,0);return;}

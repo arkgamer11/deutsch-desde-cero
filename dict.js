@@ -15,7 +15,7 @@ function build(){
       var e={de:p[0],es:p[1],art:p[2],pl:p[3],ex:p[4],exes:p[5]};
       put(p[0],e);
       var base=p[0].replace(/^sich\s+/,'');put(base,e);
-      var first=base.split(' ')[0];if(first!==base&&first.length>3)put(first,e);
+      var first=base.split(' ')[0];if(first!==base&&first.length>3&&base.split(' ').length===2&&!/[?!.,…]/.test(base))put(first,e);
       String(p[3]).split(/[·,\/]/).forEach(function(f){f.trim().split(/\s+/).forEach(function(tok){tok=tok.replace(/^(die|der|das|ich|du|er|sie|es|wir|ihr|-)$/i,'');if(tok.length>3&&!PRON[lc(tok)])put(tok,e);});});
     });});
   });
@@ -50,9 +50,35 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 var on=false;try{on=localStorage.getItem('deutsch-dict-on')==='1';}catch(e){}
 var fab,pop,hl=null;
 function say(t){try{var u=new SpeechSynthesisUtterance(t);u.lang='de-DE';var v=speechSynthesis.getVoices().filter(function(x){return /^de/i.test(x.lang);})[0];if(v)u.voice=v;u.rate=0.9;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+/* Pronunciación: IPA (pron.js) y una guía para leerla en español */
+var ES={'aɪ':'ai','aʊ':'au','ɔø':'oi','ɔʏ':'oi','ts':'ts','tʃ':'ch','a':'a','ɑ':'a','ɐ':'a','ɜ':'a','e':'e','ɛ':'e','ə':'e','i':'i','ɪ':'i','o':'o','ɔ':'o','u':'u','ʊ':'u','ø':'ö','œ':'ö','y':'ü','ʏ':'ü','ʃ':'sh','ʒ':'y','ç':'hj','x':'j','h':'h','ʁ':'r','r':'r','ɾ':'r','j':'y','z':'z','s':'s','v':'v','f':'f','ŋ':'ng','ɡ':'g','g':'g','k':'k','p':'p','t':'t','b':'b','d':'d','m':'m','n':'n','l':'l'};
+var ACC={a:'á',e:'é',i:'í',o:'ó',u:'ú','ö':'ö́','ü':'ǘ'};
+function esGuide(ipa){
+  var out='',stress=false,i=0;
+  while(i<ipa.length){
+    var two=ipa.substr(i,2),c=ipa.charAt(i);
+    if(c==='ˈ'){stress=true;i++;continue;}
+    if(c==='ː'){var last=out.slice(-1);if(last)out+=last.normalize('NFD').charAt(0)==='o'&&last==='ö'?'ö':last.normalize('NFD').charAt(0);i++;continue;}
+    var t=ES[two]?two:c,m=ES[t];
+    if(m===undefined){if(c===' ')out+=' ';i+=1;continue;}
+    if(stress&&ACC[m.charAt(0)]){m=ACC[m.charAt(0)]+m.slice(1);stress=false;}
+    out+=m;i+=t.length;
+  }
+  return out;
+}
+function pronOf(word){
+  var P=window.PRON_IPA||{};
+  var parts=String(word).split(/[^A-Za-zÄÖÜäöüß]+/).filter(Boolean),ipa=[];
+  for(var i=0;i<parts.length;i++){var x=P[parts[i].toLowerCase()];if(!x)return '';ipa.push(x);}
+  return ipa.join(' ');
+}
+function pronHtml(word){
+  var ipa=pronOf(word);if(!ipa)return '';
+  return '<div style="margin-top:4px">/'+esc(ipa)+'/</div><div class="small muted">Suena como: «'+esc(esGuide(ipa))+'» · hj = j muy suave · ö, ü = e, i con labios redondos · z = s que vibra</div>';
+}
 function show(word,res){
   var e=res.e,h='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-size:1.15rem;font-weight:700">'+esc(word)+'</div>';
-  h+='<div style="margin-top:4px"><b>'+esc(e.es)+'</b></div>';
+  h+=pronHtml(word)+'<div style="margin-top:4px"><b>'+esc(e.es)+'</b></div>';
   var base=(e.art?e.art+' ':'')+e.de;
   if(lc(base)!==lc(word))h+='<div class="small muted" style="margin-top:4px">'+(res.comp?'parte final de «'+esc(word)+'»: ':'forma de: ')+esc(base)+(res.comp?' (compuesto: '+esc(res.comp)+'-)':'')+'</div>';
   else if(e.art)h+='<div class="small muted" style="margin-top:4px">'+esc(e.art+' '+e.de)+(e.pl?' · plural: '+esc(e.pl):'')+'</div>';
@@ -60,7 +86,7 @@ function show(word,res){
   h+='</div><div style="display:flex;gap:6px;flex:none"><button class="btn sm" data-dsay="'+esc(word)+'" aria-label="Escuchar">▶</button><button class="btn sm" data-dclose="1" aria-label="Cerrar">✕</button></div></div>';
   pop.innerHTML=h;pop.style.display='block';
 }
-function nf(w){pop.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px"><div><b>'+esc(w)+'</b><div class="small muted" style="margin-top:4px">Sin entrada en el diccionario de la app (puede ser un nombre propio o una forma poco común).</div></div><button class="btn sm" data-dclose="1" aria-label="Cerrar">✕</button></div>';pop.style.display='block';}
+function nf(w){pop.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px"><div><b>'+esc(w)+'</b>'+pronHtml(w)+'<div class="small muted" style="margin-top:4px">Sin entrada en el diccionario de la app (puede ser un nombre propio o una forma poco común).</div></div><button class="btn sm" data-dclose="1" aria-label="Cerrar">✕</button></div>';pop.style.display='block';}
 function hide(){if(pop)pop.style.display='none';}
 function ui(){
   fab=document.createElement('button');fab.className='btn sm';fab.setAttribute('data-dtoggle','1');
