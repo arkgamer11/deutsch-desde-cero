@@ -258,6 +258,7 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--gold);font
 <script src="prep.js"></script>
 <script src="idiom.js"></script>
 <script src="hoer.js"></script>
+<script src="hoer2.js"></script>
 <script src="g-c1y.js"></script>
 <script src="m-c1y.js"></script>
 <script src="g-b2x.js"></script>
@@ -268,6 +269,10 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--gold);font
 <script src="ex-es2.js"></script>
 <script src="ex-es3.js"></script>
 <script src="fsp-doku.js"></script>
+<script src="g-d1.js"></script>
+<script src="g-d2.js"></script>
+<script src="m-d1.js"></script>
+<script src="sim2.js"></script>
 <script>
 (function(){
 'use strict';
@@ -362,7 +367,7 @@ function initDb(){
 /* ================= Voz ================= */
 var voices=[], chain=0;
 function loadVoices(){try{voices=window.speechSynthesis.getVoices()||[];}catch(e){voices=[];}}
-if('speechSynthesis' in window){loadVoices();try{window.speechSynthesis.onvoiceschanged=loadVoices;}catch(e){}}
+if('speechSynthesis' in window){loadVoices();try{window.speechSynthesis.onvoiceschanged=function(){loadVoices();if(document.querySelector('.settings')&&!document.getElementById('voice'))render();};}catch(e){}}
 function hasTTS(){return 'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';}
 function deVoices(){return voices.filter(function(v){return /^de/i.test(v.lang);});}
 function noGermanVoice(){return hasTTS()&&voices.length>0&&deVoices().length===0;}
@@ -551,7 +556,7 @@ function vAch(){
       var on=!!S.ach[a.id];
       return '<div class="badge '+(on?'on':'off')+'"><div class="medal" aria-hidden="true">'+(on?'✓':'')+'</div><div><b>'+esc(a.name)+'</b><span>'+esc(a.desc)+'</span><span class="sr"> '+(on?'Conseguida':'Pendiente')+'</span></div></div>';
     }).join('')+'</div>'+
-    '<div class="card"><h3>Cómo se gana XP</h3><ul class="small muted" style="margin:8px 0 0;padding-left:1.2rem"><li>Repaso: 2 a 12 XP por tarjeta según tu respuesta, y 5 extra por cada palabra nueva.</li><li>Terminar una sesión: 20 XP.</li><li>Artículos: 8 XP, y hasta 10 más si encadenas aciertos.</li><li>Escribir: 12 XP. Escuchar: 8 XP.</li><li>Leer un texto: 25 XP la primera vez. Una lección: 20 XP.</li><li>Cumplir la meta diaria: 30 XP. Cada insignia: 15 XP.</li></ul></div>'+settingsCard()+'</div>';
+    '<div class="card"><h3>Cómo se gana XP</h3><ul class="small muted" style="margin:8px 0 0;padding-left:1.2rem"><li>Repaso: 2 a 12 XP por tarjeta según tu respuesta, y 5 extra por cada palabra nueva.</li><li>Terminar una sesión: 20 XP.</li><li>Artículos: 8 XP, y hasta 10 más si encadenas aciertos.</li><li>Escribir: 12 XP. Escuchar: 8 XP.</li><li>Leer un texto: 25 XP la primera vez. Una lección: 20 XP.</li><li>Cumplir la meta diaria: 30 XP. Cada insignia: 15 XP.</li></ul></div></div>';
 }
 
 /* ================= Estado de interfaz ================= */
@@ -761,6 +766,7 @@ function render(){
   else if(tab==='ach')html=vAch();
   else if(tab==='idi')html=vIdi();
   else if(tab==='exams')html=vExams();
+  else if(tab==='settings')html='<div class="session-top"><button class="btn sm" data-go="home">Volver</button></div>'+settingsCard();
   else html=vGram();
   document.getElementById('app').innerHTML=html;
   afterRender();
@@ -802,7 +808,7 @@ function settingsCard(){
   return settings;
 }
 function homeTop(d,hero,learned,mature){
-  return '<div class="top"><h1>Deutsch desde cero</h1><span class="date">'+esc(d)+'</span></div><div class="stack">'+scopeBar()+goalCard()+hero+mapCard()+
+  return '<div class="top"><div><h1>Deutsch desde cero</h1><span class="date">'+esc(d)+'</span></div><button class="btn sm" data-go="settings" aria-label="Ajustes" style="min-width:44px;min-height:44px;font-size:1.3rem">⚙️</button></div><div class="stack">'+scopeBar()+goalCard()+hero+mapCard()+
     '<div class="tiles"><div class="tile"><b>'+streak()+'</b><span>días de racha</span></div><div class="tile"><b>'+learned+'</b><span>aprendidas</span></div><div class="tile"><b>'+mature+'</b><span>consolidadas</span></div><div class="tile"><b>'+S.xp+'</b><span>XP total</span></div></div></div>';
 }
 
@@ -1802,7 +1808,7 @@ document.addEventListener('click',function(e){
       try{var o=norm(JSON.parse(rt.value));S=o;save();render();}catch(err){bm.textContent='Ese texto no es una copia de seguridad válida.';}
       break;
     case 'reset':
-      if(!confirmReset){confirmReset=true;render();setTimeout(function(){confirmReset=false;if(tab==='home')render();},5000);}
+      if(!confirmReset){confirmReset=true;render();setTimeout(function(){confirmReset=false;if(tab==='settings')render();},5000);}
       else{S=norm(null);confirmReset=false;save();render();}
       break;
   }
